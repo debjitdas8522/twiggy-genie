@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DietType {
+  VEG
+  NONVEG
+  JAIN
+  EGGETARIAN
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  address       String?
+  city          String
+  diet          DietType @default(VEG)
+  allergens     String[] @default([])
+  defaultBudget Float    @default(500)
+
+  cart          Cart?
+  orders        Order[]
+  confirmations OrderConfirmation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  cuisine     String[] @default([])
+  city        String
+  address     String?
+  latitude    Float?
+  longitude   Float?
+  rating      Float    @default(0)
+  isOpen      Boolean  @default(true)
+  prepTime    Int      @default(20)
+
+  openHours String?
+  priceBand Int?
+
+  dishes Dish[]
+  carts  Cart[]
+  orders Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([city])
+  @@index([isOpen])
+}
+
+model Dish {
+  id             String   @id @default(uuid())
+  restaurantId   String
+  name           String
+  description    String?
+  price          Float
+  isVeg          Boolean  @default(true)
+  vegType        String   @default("veg")
+  isJainFriendly Boolean  @default(false)
+  spiceLevel     Int      @default(0)
+  allergens      String[] @default([])
+  prepTime       Int      @default(15)
+  rating         Float    @default(0)
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([restaurantId])
+  @@index([isVeg])
+  @@index([price])
+}
+
+model Cart {
+  id           String  @id @default(uuid())
+  userId       String  @unique
+  restaurantId String?
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant    Restaurant?         @relation(fields: [restaurantId], references: [id])
+  items         CartItem[]
+  confirmations OrderConfirmation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CartItem {
+  id       String @id @default(uuid())
+  cartId   String
+  dishId   String
+  quantity Int    @default(1)
+
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dish Dish @relation(fields: [dishId], references: [id])
+
+  @@unique([cartId, dishId])
+}
+
+model Order {
+  id                String      @id @default(uuid())
+  userId            String
+  restaurantId      String
+  status            OrderStatus @default(PLACED)
+  totalAmount       Float
+  deliveryAddress   String
+  estimatedDelivery DateTime?
+
+  user       User        @relation(fields: [userId], references: [id])
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id])
+  items      OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id       String @id @default(uuid())
+  orderId  String
+  dishId   String
+  quantity Int
+  price    Float
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish  @relation(fields: [dishId], references: [id])
+}
+
+model OrderConfirmation {
+  id            String    @id @default(uuid())
+  userId        String
+  cartId        String
+  expiresAt     DateTime
+  cartUpdatedAt DateTime?
+  usedAt        DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
