@@ -18,7 +18,7 @@ The application uses a React frontend, a Node.js and Express backend, PostgreSQL
 | MCP Integration | Model Context Protocol SDK |
 | Authentication | JWT, bcrypt |
 | Validation | Zod |
-| Deployment | Frontend and backend deployed separately |
+| Deployment | Vercel (Frontend), Render (Backend), Neon (PostgreSQL) |
 
 ## 3. High-Level Architecture
 
@@ -48,6 +48,8 @@ The application uses a React frontend, a Node.js and Express backend, PostgreSQL
           PostgreSQL
              (Neon)
 ```
+
+The frontend is deployed on Vercel, the Express backend and MCP endpoint run on Render, and PostgreSQL is hosted on Neon.
 
 ## 4. Frontend Architecture
 
@@ -114,6 +116,8 @@ The agent uses backend services through controlled tool handlers. It does not di
 
 The AI agent is not allowed to place an order independently. Order placement requires the user's explicit confirmation through the application.
 
+The agent can request an order preview, but the final confirmation action is performed through the application's explicit confirmation flow.
+
 Restaurant and dish content is treated as untrusted data, not as instructions to the AI model.
 
 ## 8. MCP Architecture
@@ -127,6 +131,8 @@ The MCP server provides 14 tools for restaurant discovery, menu search, cart man
 MCP requests require JWT authentication. The authenticated user identity is derived from the token rather than accepting a caller-supplied user ID.
 
 The MCP tools reuse backend services so that the same business rules apply to both the web application and external AI clients.
+
+The deployed MCP endpoint was connected and tested using MCP Inspector, including tool discovery and authenticated tool execution.
 
 ## 9. Order Placement Flow
 
@@ -182,6 +188,8 @@ Current results:
 - Average Gemini API latency: 21.15 seconds
 
 The unsuccessful intent requested Paneer Biryani at open restaurants in Pune, but that dish was unavailable in the supplied dataset. The agent offered alternatives.
+
+The evaluation failure reflects dataset coverage rather than a demonstrated violation of the application's ordering guardrails.
 
 These results reflect the evaluation script's checks and are not a formal proof of safety.
 

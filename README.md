@@ -64,6 +64,9 @@ twiggy-genie/
 
 ## Getting Started
 
+Live Application:
+https://twiggy-genie-lac-phi.vercel.app
+
 ### Prerequisites
 
 - Node.js and npm
@@ -73,7 +76,7 @@ twiggy-genie/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/debjitdas8522/twiggy-genie.git
 cd twiggy-genie
 ```
 
@@ -156,6 +159,8 @@ Twiggy Genie exposes an authenticated MCP server using Streamable HTTP.
 ```text
 http://localhost:5000/mcp
 ```
+Production MCP endpoint:
+https://twiggy-genie-backend-gf3e.onrender.com/mcp
 
 The MCP endpoint requires a valid JWT bearer token. The authenticated user's identity is derived from the token rather than accepted as a caller-supplied user ID.
 
@@ -251,7 +256,7 @@ The runner supports selecting a range of intent IDs and saving results increment
 Example:
 
 ```bash
-npx tsx src/scripts/evaluateIntents.ts --start 1 --limit 30
+npx tsx src/scripts/evaluateIntents.ts --start 1 --limit 40
 ```
 
 Evaluation output is saved to:
@@ -304,9 +309,9 @@ npm run build
 ## Limitations
 
 - Delivery tracking is simulated; there is no live courier integration.
-- Delivery estimates use straight-line distance and an assumed travel speed; they do not account for live traffic, road routes, or      courier GPS.
+- Delivery estimates use straight-line distance and an assumed travel speed; they do not account for live traffic, road routes, or courier GPS.
 - Dish availability and allergen checks depend on the accuracy and completeness of dataset metadata.
-- The evaluation covers all 40 supplied intents; one intent could not be fully satisfied because the requested dish was unavailable in  the dataset.
+- The evaluation covers all 40 supplied intents; one intent could not be fully satisfied because the requested dish was unavailable in the dataset.
 - Gemini API latency and free-tier quota limits may affect response times and evaluation runs.
 
 ## Security Notes
@@ -319,4 +324,4 @@ npm run build
 
 ## Project Status
 
-The core commerce backend, authenticated MCP server, and Gemini-powered conversational ordering flow have been implemented and tested locally. Evaluation, documentation, deployment, and final submission preparation are in progress.
+The core commerce backend, authenticated MCP server, and Gemini-powered conversational ordering flow have been implemented and tested. All 40 supplied evaluation intents have been evaluated, with a 97.5% task success rate. The application is deployed with a publicly accessible frontend and backend, and the MCP server has been verified using MCP Inspector. The project is ready for final submission.
