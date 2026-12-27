@@ -108,6 +108,10 @@ function App() {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [isRegistering, setIsRegistering] = useState(false)
+  const [name, setName] = useState('')
+  const [city, setCity] = useState('')
+  const [address, setAddress] = useState('')
   const [cartLoading, setCartLoading] = useState(false)
   const [cartError, setCartError] = useState('')
   const [addingDishId, setAddingDishId] = useState<string | null>(null)
@@ -547,6 +551,38 @@ const addToCart = async (
       setLoading(false)
     }
   }
+
+  const handleRegister = async (event: React.FormEvent<HTMLFormElement>) => {
+  event.preventDefault()
+  setLoading(true)
+  setLoginError('')
+
+  try {
+    const response = await apiRequest<LoginResponse>(
+      '/api/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          city,
+          ...(address.trim() ? { address: address.trim() } : {}),
+        }),
+      },
+    )
+
+    saveToken(response.token)
+    setToken(response.token)
+    setPassword('')
+  } catch (error) {
+    setLoginError(
+      error instanceof Error ? error.message : 'Registration failed.',
+    )
+  } finally {
+    setLoading(false)
+  }
+}
   
 
   const logout = () => {
@@ -699,7 +735,7 @@ const addToCart = async (
     { icon: '💰', label: 'Under ₹200', prompt: 'Find food under ₹200' },
   ]
 
-  if (!token) {
+    if (!token) {
     return (
       <div className="app-shell">
         <header className="topbar">
@@ -712,10 +748,51 @@ const addToCart = async (
         <main className="main-content" style={{ maxWidth: 480, margin: '80px auto' }}>
           <div className="chat-card" style={{ padding: 28 }}>
             <div className="genie-avatar"><Bot size={22} /></div>
-            <h1>Welcome back!</h1>
-            <p>Sign in to continue to Twiggy Genie.</p>
 
-            <form onSubmit={handleLogin} className="chat-input-area" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+            <h1>{isRegistering ? 'Create your account' : 'Welcome back!'}</h1>
+            <p>
+              {isRegistering
+                ? 'Join Twiggy Genie and start ordering with AI.'
+                : 'Sign in to continue to Twiggy Genie.'}
+            </p>
+
+            <form
+              onSubmit={isRegistering ? handleRegister : handleLogin}
+              className="chat-input-area"
+              style={{ flexDirection: 'column', alignItems: 'stretch' }}
+            >
+              {isRegistering && (
+                <>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Full name"
+                    minLength={2}
+                    maxLength={80}
+                    required
+                  />
+
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(event) => setCity(event.target.value)}
+                    placeholder="City"
+                    minLength={2}
+                    maxLength={100}
+                    required
+                  />
+
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(event) => setAddress(event.target.value)}
+                    placeholder="Delivery address (optional)"
+                    maxLength={250}
+                  />
+                </>
+              )}
+
               <input
                 type="email"
                 value={email}
@@ -723,19 +800,50 @@ const addToCart = async (
                 placeholder="Email address"
                 required
               />
+
               <input
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Password"
+                placeholder="Password (minimum 8 characters)"
+                minLength={isRegistering ? 8 : undefined}
                 required
               />
+
               <button type="submit" disabled={loading}>
-                {loading ? 'Signing in...' : 'Sign in'}
+                {loading
+                  ? (isRegistering ? 'Creating account...' : 'Signing in...')
+                  : (isRegistering ? 'Create Account' : 'Sign in')}
               </button>
             </form>
 
-            {loginError && <p style={{ color: '#c0392b' }}>{loginError}</p>}
+            {loginError && (
+              <p style={{ color: '#c0392b' }}>{loginError}</p>
+            )}
+
+            <p style={{ marginTop: 18 }}>
+              {isRegistering
+                ? 'Already have an account? '
+                : "Don't have an account? "}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setIsRegistering(!isRegistering)
+                  setLoginError('')
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#6c4ce3',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  padding: 0,
+                }}
+              >
+                {isRegistering ? 'Sign in' : 'Create account'}
+              </button>
+            </p>
           </div>
         </main>
       </div>
@@ -792,7 +900,9 @@ const addToCart = async (
 
         <div className="topbar-right">
           <span className="online-indicator"><span /> Genie is online</span>
-          <button className="profile-avatar" onClick={logout} title="Sign out">D</button>
+          <button className="profile-avatar" onClick={logout} title="Sign out">
+          {userProfile?.name?.trim().charAt(0).toUpperCase() || '?'}
+          </button>
         </div>
       </header>
 
@@ -826,7 +936,9 @@ const addToCart = async (
           </div>
 
           <div className="sidebar-footer">
-            <div className="user-mini-avatar">D</div>
+            <div className="user-mini-avatar">
+            {userProfile?.name?.trim().charAt(0).toUpperCase() || '?'}
+            </div>
             <div className="user-mini-info">
               <strong>Your account</strong>
               <small>Personal food profile</small>
