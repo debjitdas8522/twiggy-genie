@@ -322,6 +322,13 @@ npm run build
 - User-specific cart and order operations derive identity from the authenticated session.
 - Important dietary, allergen, budget, and confirmation checks are performed server-side.
 
+## AI Usage Disclosure
+
+- **Google Gemini API:** Used as the runtime AI model to understand natural-language food requests, support multi-turn conversations, and select appropriate backend tools.
+- **AI-assisted development:** ChatGPT was used for development guidance, debugging assistance, documentation refinement, and reviewing implementation approaches.
+- **Human verification:** Application logic, backend guardrails, MCP integration, testing, evaluation, and deployment were reviewed and verified during development.
+- **Data privacy:** API keys, database credentials, JWT secrets, and other sensitive credentials are kept outside the source repository.
+
 ## Project Status
 
 The core commerce backend, authenticated MCP server, and Gemini-powered conversational ordering flow have been implemented and tested. All 40 supplied evaluation intents have been evaluated, with a 97.5% task success rate. The application is deployed with a publicly accessible frontend and backend, and the MCP server has been verified using MCP Inspector. The project is ready for final submission.
