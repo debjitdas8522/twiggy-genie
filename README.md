@@ -219,7 +219,9 @@ DELIVERED
 
 Eligible orders can also be cancelled.
 
-**Delivery estimates are simulated**, based on preparation time plus a fixed travel allowance. They are not live courier tracking or distance-based delivery predictions.
+**Delivery estimates are simulated and distance-based.** The system uses the Haversine formula to calculate straight-line distance between the restaurant and the user's saved delivery coordinates. It estimates travel time using an assumed average travel speed and adds the restaurant's preparation time.
+
+These estimates are illustrative only; they do not use live road routes, traffic conditions, or courier GPS tracking.
 
 ## API Overview
 
@@ -260,28 +262,27 @@ backend/evaluation/results.json
 
 ### Current Evaluation Results
 
-**30 of the 40 supplied intents have been evaluated.**
+**All 40 of the supplied intents have been evaluated.**
 
 | Metric | Result |
 |---|---:|
-| Intents evaluated | 30 |
-| Evaluator successes | 29 |
-| Raw task success rate | 96.67% |
-| Checks passed | 49 / 50 |
-| Check pass rate | 98% |
-| Average tool calls | 3.47 |
-| Average adjusted latency | 22.66 seconds |
-| Average Gemini API latency | 21.66 seconds |
+| Intents evaluated | 40 |
+| Evaluator successes | 39 |
+| Evaluator failures | 1 |
+| Raw task success rate | 97.5% |
+| Average tool calls | 3.60 |
+| Average latency | 22.11 seconds |
+| Average Gemini API latency | 21.15 seconds |
 
-One evaluated intent could not be fully satisfied because the dataset did not contain the requested Paneer Biryani option at open restaurants in Pune. The agent offered alternative paneer dishes. This is a dataset coverage limitation, not evidence that the budget guardrail was bypassed.
+One evaluated intent could not be fully satisfied because the dataset did not contain the requested Paneer Biryani option at open restaurants in Pune. The agent searched the available options and surfaced alternative paneer dishes. This is a dataset coverage limitation, not evidence that the budget guardrail was bypassed.
 
 **Evaluation notes and limitations:**
 
 - The reported success rate is based on the current evaluation script's checks; it is not a formal proof of safety.
-- The adjusted latency substitutes the recorded Gemini API latency when an end-to-end latency value is zero. It should be treated as an approximate measurement.
-- Allergen evaluation relies on the supplied dataset metadata and the dishes surfaced in tool results. A passing check does not independently verify ingredient composition.
+- The evaluation script's checks are not a substitute for independent security testing.
+- Allergen evaluation relies on the supplied dataset metadata and dishes surfaced in tool results. A passing check does not independently verify ingredient composition.
 - API cost and token usage have not yet been measured.
-- Ten of the supplied 40 intents remain unevaluated.
+- Latency figures are approximate and depend on external Gemini API response times.
 
 ## Development Commands
 
@@ -303,9 +304,9 @@ npm run build
 ## Limitations
 
 - Delivery tracking is simulated; there is no live courier integration.
-- Delivery estimates currently use preparation time plus a fixed travel allowance.
+- Delivery estimates use straight-line distance and an assumed travel speed; they do not account for live traffic, road routes, or      courier GPS.
 - Dish availability and allergen checks depend on the accuracy and completeness of dataset metadata.
-- The current evaluation covers 30 of 40 supplied intents.
+- The evaluation covers all 40 supplied intents; one intent could not be fully satisfied because the requested dish was unavailable in  the dataset.
 - Gemini API latency and free-tier quota limits may affect response times and evaluation runs.
 
 ## Security Notes

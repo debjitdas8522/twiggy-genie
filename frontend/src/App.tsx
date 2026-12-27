@@ -10,6 +10,7 @@ import './App.css'
 import {
   apiRequest,
   getMe,
+  updateDeliveryLocation,
   getRestaurants,
   getRestaurantMenu,
   sendGenieMessage,
@@ -25,6 +26,7 @@ import {
   type UserProfile,
 } from './lib/api'
 import { getToken, saveToken, clearToken } from './lib/auth'
+
 
 
 type Message = {
@@ -132,6 +134,10 @@ function App() {
 
 
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
+
+  const [locationSaving, setLocationSaving] = useState(false)
+  const [locationMessage, setLocationMessage] = useState('')
+  const [locationError, setLocationError] = useState('')
 
   const [chatLoading, setChatLoading] = useState(false)
 
@@ -261,6 +267,77 @@ const handleCancelOrder = async (orderId: string) => {
         ? error.message
         : 'Unable to load your profile.',
     )
+  }
+}
+
+const handleUseCurrentLocation = () => {
+  if (!token) return
+
+  if (!navigator.geolocation) {
+    setLocationError('Location is not supported by this browser.')
+    return
+  }
+
+  setLocationSaving(true)
+  setLocationMessage('')
+  setLocationError('')
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      try {
+        const response = await updateDeliveryLocation(
+          token,
+          position.coords.latitude,
+          position.coords.longitude,
+        )
+
+        setUserProfile(response.user)
+        setLocationMessage('Delivery coordinates saved.')
+      } catch (error) {
+        setLocationError(
+          error instanceof Error ? error.message : 'Could not save location.',
+        )
+      } finally {
+        setLocationSaving(false)
+      }
+    },
+    (error) => {
+      setLocationSaving(false)
+
+      if (error.code === error.PERMISSION_DENIED) {
+        setLocationError('Location permission was denied. Please allow access.')
+      } else {
+        setLocationError('Could not detect your location. Please try again.')
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+  )
+}
+
+const handleUseDemoLocation = async () => {
+  if (!token) return
+
+  setLocationSaving(true)
+  setLocationMessage('')
+  setLocationError('')
+
+  try {
+    const response = await updateDeliveryLocation(
+      token,
+      12.9716,
+      77.5946,
+    )
+
+    setUserProfile(response.user)
+    setLocationMessage('Demo Bengaluru delivery location saved (simulated).')
+  } catch (error) {
+    setLocationError(
+      error instanceof Error
+        ? error.message
+        : 'Could not save demo location.',
+    )
+  } finally {
+    setLocationSaving(false)
   }
 }
 
@@ -574,10 +651,12 @@ const addToCart = async (
   setChatLoading(true)
 
   try {
-    const conversation: GenieMessage[] = updatedMessages.map((msg) => ({
-      role: msg.role,
-      text: msg.text,
-    }))
+    const conversation: GenieMessage[] = updatedMessages
+  .slice(-12)
+  .map((msg) => ({
+    role: msg.role,
+    text: msg.text,
+  }))
 
     const response = await sendGenieMessage(conversation, token)
 
@@ -680,15 +759,36 @@ const addToCart = async (
         </a>
 
         <div className="location">
-          <MapPin size={16} />
-          <div>
-            <small>Delivering to</small>
-            <strong>
-            {userProfile?.city || cart.restaurant?.city || 'Your location'}
-            </strong>
-          </div>
-          <ChevronRight size={15} />
-        </div>
+  <MapPin size={16} />
+  <div>
+    <small>Delivering to</small>
+    <strong>
+      {userProfile?.city || cart.restaurant?.city || 'Your location'}
+    </strong>
+
+    <button
+      type="button"
+      onClick={handleUseCurrentLocation}
+      disabled={locationSaving}
+      className="location-update-button"
+    >
+      {locationSaving ? 'Detecting...' : 'Use current location'}
+    </button>
+
+    <button
+  type="button"
+  onClick={handleUseDemoLocation}
+  disabled={locationSaving}
+  className="location-update-button"
+>
+  Use demo Bengaluru location
+</button>
+
+    {locationMessage && <small>{locationMessage}</small>}
+    {locationError && <small role="alert">{locationError}</small>}
+  </div>
+  <ChevronRight size={15} />
+</div>
 
         <div className="topbar-right">
           <span className="online-indicator"><span /> Genie is online</span>
@@ -1174,6 +1274,44 @@ const addToCart = async (
     <p><strong>Restaurant:</strong> {orderPreview.restaurant}</p>
 
     <p><strong>Delivery address:</strong> {orderPreview.deliveryAddress}</p>
+
+    {orderPreview.deliveryEstimate && (
+  <div style={{
+    background: '#ffffff',
+    padding: 12,
+    borderRadius: 8,
+    margin: '12px 0',
+  }}>
+    <h4 style={{ margin: '0 0 10px' }}>
+      <Clock size={15} style={{ verticalAlign: 'middle' }} /> Delivery estimate
+    </h4>
+
+    <p>
+      <strong>Distance:</strong>{' '}
+      {orderPreview.deliveryEstimate.distanceKm} km
+    </p>
+
+    <p>
+      <strong>Food preparation:</strong>{' '}
+      {orderPreview.deliveryEstimate.preparationTimeMinutes} minutes
+    </p>
+
+    <p>
+      <strong>Travel time:</strong>{' '}
+      {orderPreview.deliveryEstimate.travelTimeMinutes} minutes
+    </p>
+
+    <p style={{ marginBottom: 0 }}>
+      <strong>Total estimated time:</strong>{' '}
+      {orderPreview.deliveryEstimate.totalMinutes} minutes
+    </p>
+
+    <small style={{ color: '#777' }}>
+      Simulated estimate based on straight-line distance and assumed
+      average speed of 20 km/h. Actual delivery time may vary.
+    </small>
+  </div>
+)}
 
     <div style={{ margin: '12px 0' }}>
       {orderPreview.items?.map((item: any, index: number) => (

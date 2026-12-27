@@ -224,6 +224,8 @@ const updateProfileSchema = z
       .optional(),
     city: z.string().trim().min(2).max(100).optional(),
     address: z.string().trim().min(5).max(250).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
   })
   .refine(
     (data) => Object.keys(data).length > 0,
@@ -253,15 +255,17 @@ export const updateProfile = async (
       },
       data: validation.data,
       select: {
-        id: true,
-        name: true,
-        email: true,
-        city: true,
-        address: true,
-        diet: true,
-        allergens: true,
-        defaultBudget: true,
-      },
+  id: true,
+  name: true,
+  email: true,
+  city: true,
+  address: true,
+  latitude: true,
+  longitude: true,
+  diet: true,
+  allergens: true,
+  defaultBudget: true,
+},
     });
 
     return res.status(200).json({

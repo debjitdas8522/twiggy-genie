@@ -2,6 +2,55 @@
 import prisma from "../config/prisma.js";
 import { Prisma, OrderStatus } from "@prisma/client";
 
+
+function calculateDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const earthRadiusKm = 6371
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180
+
+  const latitudeDifference = toRadians(lat2 - lat1)
+  const longitudeDifference = toRadians(lon2 - lon1)
+
+  const a =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(longitudeDifference / 2) ** 2
+
+  const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+  return earthRadiusKm * centralAngle
+}
+
+function calculateDeliveryEstimate(
+  preparationTime: number,
+  distanceKm: number,
+) {
+  const averageSpeedKmh = 20
+  const minimumTravelTimeMinutes = 5
+
+  const travelTimeMinutes = Math.max(
+    minimumTravelTimeMinutes,
+    Math.ceil((distanceKm / averageSpeedKmh) * 60),
+  )
+
+  const totalMinutes = preparationTime + travelTimeMinutes
+
+  return {
+    distanceKm: Number(distanceKm.toFixed(2)),
+    preparationTimeMinutes: preparationTime,
+    travelTimeMinutes,
+    totalMinutes,
+    estimatedDelivery: new Date(Date.now() + totalMinutes * 60 * 1000),
+    etaType: "SIMULATED_DISTANCE_BASED",
+  }
+}
+
+
 export async function createOrderPreview(userId: string) {
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
@@ -44,6 +93,19 @@ export async function createOrderPreview(userId: string) {
 
     if (!user.address?.trim()) {
   throw new Error("Please add a delivery address before ordering.");
+}
+
+if (user.latitude == null || user.longitude == null) {
+  throw new Error(
+    "Please set your delivery location using 'Use current location' before ordering."
+  );
+}
+
+if (
+  cart.restaurant.latitude == null ||
+  cart.restaurant.longitude == null
+) {
+  throw new Error("Restaurant delivery coordinates are unavailable.");
 }
 
 // Recheck dietary and allergen restrictions
@@ -92,6 +154,23 @@ for (const item of cart.items) {
   },
 });
 
+    const preparationTime = Math.max(
+  cart.restaurant.prepTime,
+  ...cart.items.map((item) => item.dish.prepTime),
+)
+
+const distanceKm = calculateDistanceKm(
+  cart.restaurant.latitude!,
+  cart.restaurant.longitude!,
+  user.latitude!,
+  user.longitude!,
+)
+
+const deliveryEstimate = calculateDeliveryEstimate(
+  preparationTime,
+  distanceKm,
+)
+
     return {
       confirmationId: confirmation.id,
       expiresAt: confirmation.expiresAt,
@@ -104,8 +183,15 @@ for (const item of cart.items) {
         subtotal: item.dish.price * item.quantity,
       })),
       totalAmount,
-      deliveryAddress: user.address,
-      message: "Review your order and confirm before placing it.",
+deliveryAddress: user.address,
+deliveryEstimate: {
+  distanceKm: deliveryEstimate.distanceKm,
+  preparationTimeMinutes: deliveryEstimate.preparationTimeMinutes,
+  travelTimeMinutes: deliveryEstimate.travelTimeMinutes,
+  totalMinutes: deliveryEstimate.totalMinutes,
+  etaType: deliveryEstimate.etaType,
+},
+message: "Review your order and confirm before placing it.",
     };
   });
 }
@@ -177,6 +263,19 @@ export async function placeOrder(userId: string, confirmationId: string) {
         throw new Error("Please add a delivery address before ordering.");
       }
 
+      if (user.latitude == null || user.longitude == null) {
+  throw new Error(
+    "Please set your delivery location using 'Use current location' before ordering."
+  );
+}
+
+if (
+  cart.restaurant.latitude == null ||
+  cart.restaurant.longitude == null
+) {
+  throw new Error("Restaurant delivery coordinates are unavailable.");
+}
+
       // 5. Recheck dietary and allergen restrictions
       for (const item of cart.items) {
         const dish = item.dish;
@@ -229,17 +328,25 @@ export async function placeOrder(userId: string, confirmationId: string) {
       }
 
 
-      // Simulated delivery estimate: preparation time + 20 minutes travel
+      // Calculate a distance-based simulated delivery estimate
 const preparationTime = Math.max(
   cart.restaurant.prepTime,
-  ...cart.items.map((item) => item.dish.prepTime)
-);
+  ...cart.items.map((item) => item.dish.prepTime),
+)
 
-const simulatedTravelTime = 20;
+const distanceKm = calculateDistanceKm(
+  cart.restaurant.latitude!,
+  cart.restaurant.longitude!,
+  user.latitude!,
+  user.longitude!,
+)
 
-const estimatedDelivery = new Date(
-  Date.now() + (preparationTime + simulatedTravelTime) * 60 * 1000
-);
+const deliveryEstimate = calculateDeliveryEstimate(
+  preparationTime,
+  distanceKm,
+)
+
+const estimatedDelivery = deliveryEstimate.estimatedDelivery
 
 
       // 8. Create the order with its items

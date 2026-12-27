@@ -30,6 +30,8 @@ model User {
   passwordHash  String
   address       String?
   city          String
+  latitude      Float?
+  longitude     Float?
   diet          DietType @default(VEG)
   allergens     String[] @default([])
   defaultBudget Float    @default(500)

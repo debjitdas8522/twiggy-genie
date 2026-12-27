@@ -162,6 +162,8 @@ export type UserProfile = {
   email: string
   city: string
   address: string | null
+  latitude: number | null
+  longitude: number | null
   diet: string
   allergens: string[]
   defaultBudget: number
@@ -172,6 +174,25 @@ export async function getMe(token: string) {
     success: boolean
     user: UserProfile
   }>('/api/auth/me', {}, token)
+}
+
+
+export async function updateDeliveryLocation(
+  token: string,
+  latitude: number,
+  longitude: number,
+) {
+  return apiRequest<{
+    success: boolean
+    user: UserProfile
+  }>(
+    '/api/auth/profile',
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ latitude, longitude }),
+    },
+    token,
+  )
 }
 
 

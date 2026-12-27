@@ -419,8 +419,9 @@ return {
   status: order.status,
   restaurant: order.restaurant,
   estimatedDelivery: order.estimatedDelivery,
-  etaType: "SIMULATED",
-  etaNote: "This is an estimated delivery time, not live tracking.",
+etaType: "SIMULATED_DISTANCE_BASED",
+etaNote:
+  "ETA is simulated using straight-line distance, an assumed average speed of 20 km/h, and food preparation time. It is not live traffic or GPS tracking.",
   updatedAt: order.updatedAt,
 },
                 null,

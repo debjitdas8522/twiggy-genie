@@ -46,11 +46,18 @@
 .location {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   color: #477553;
+  min-width: 260px;
 }
 
-.location div,
+.location > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
 .chat-header-info,
 .user-mini-info {
   display: flex;
@@ -58,14 +65,56 @@
   gap: 2px;
 }
 
-.location small,
-.user-mini-info small {
+.location small {
   color: #929b91;
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.3;
 }
 
 .location strong {
   font-size: 13px;
+  line-height: 1.3;
+}
+
+.location-update-button {
+  width: 190px;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px solid #d8e5d9;
+  border-radius: 7px;
+  background: #f3f8f2;
+  color: #356b45;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.location-update-button:hover:not(:disabled) {
+  background: #e6f1e6;
+  border-color: #a9c9ad;
+}
+
+.location-update-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.location-update-button + .location-update-button {
+  background: #fff;
+  border-color: #e2e8e0;
+  color: #657a68;
+}
+
+.location-update-button + .location-update-button:hover:not(:disabled) {
+  background: #f5f8f4;
+}
+
+.location [role="alert"] {
+  color: #c0392b;
+  max-width: 200px;
 }
 
 .topbar-right {
